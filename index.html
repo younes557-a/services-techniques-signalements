@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#163A5F">
+<title>Signalement — Services Techniques</title>
+<style>
+  :root{
+    --bleu: #163A5F;
+    --bleu-fonce: #0E2740;
+    --orange: #E8622C;
+    --orange-dark: #C94F1F;
+    --creme: #F6F4EF;
+    --vert: #2D7D5A;
+    --gris: #6B7280;
+    --gris-clair: #E4E1D8;
+    --texte: #1A1A1A;
+    --blanc: #FFFFFF;
+    --radius: 10px;
+    --font-display: 'Archivo', 'Arial Narrow', sans-serif;
+    --font-body: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-mono: 'Courier New', monospace;
+  }
+  *{box-sizing:border-box;}
+  html{ -webkit-text-size-adjust:100%; }
+  body{
+    margin:0; padding:0; background:var(--creme); color:var(--texte);
+    font-family:var(--font-body); -webkit-font-smoothing:antialiased;
+    overscroll-behavior-y:none;
+  }
+  .app{ max-width:520px; margin:0 auto; min-height:100vh; min-height:100dvh; background:var(--creme); position:relative; padding-bottom:100px;}
+  input, textarea, select, button{ font-size:16px; } /* empêche le zoom auto iOS au focus */
+
+  /* HEADER */
+  header{
+    background:var(--bleu); color:var(--blanc); padding:18px 20px 16px;
+    position:sticky; top:0; z-index:20;
+  }
+  .header-top{display:flex; align-items:center; justify-content:space-between;}
+  .notif-btn{ background:rgba(255,255,255,.15); border:none; color:#fff; width:34px; height:34px; border-radius:50%; font-size:16px; cursor:pointer; flex-shrink:0;}
+  .notif-btn.active{ background:var(--orange);}
+  .brand{ font-family:var(--font-display); font-weight:800; font-size:19px; letter-spacing:.3px; text-transform:uppercase;}
+  .brand small{display:block; font-family:var(--font-body); font-weight:400; font-size:11px; letter-spacing:.5px; opacity:.75; text-transform:none; margin-top:2px;}
+  .tabs{ display:flex; gap:4px; margin-top:14px; background:rgba(255,255,255,.1); padding:4px; border-radius:8px;}
+  .tab-btn{
+    flex:1; border:none; background:transparent; color:rgba(255,255,255,.7); padding:9px 6px;
+    font-size:13px; font-weight:700; border-radius:6px; cursor:pointer; font-family:var(--font-body);
+    letter-spacing:.2px;
+  }
+  .tab-btn.active{ background:var(--blanc); color:var(--bleu-fonce);}
+  .badge-count{ display:inline-block; background:var(--orange); color:#fff; font-size:10px; font-weight:800; padding:1px 6px; border-radius:10px; margin-left:5px;}
+
+  main{ padding:18px 18px 20px;}
+
+  /* BANDEAU MODE LOCAL */
+  .local-banner{ background:#FFF4CC; color:#7A5D00; font-size:12px; font-weight:600; padding:10px 14px; text-align:center; line-height:1.4;}
+
+  /* SECTION LABELS */
+  .section-label{ font-family:var(--font-display); font-weight:800; font-size:12px; text-transform:uppercase; letter-spacing:1px; color:var(--gris); margin:20px 0 10px;}
+  .section-label:first-child{margin-top:0;}
+
+  /* CHIPS CATEGORIE */
+  .chip-grid{ display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+  .chip{
+    display:flex; align-items:center; gap:8px; padding:12px 10px; border-radius:var(--radius);
+    border:2px solid var(--gris-clair); background:var(--blanc); cursor:pointer; font-size:13.5px; font-weight:600;
+    transition:.12s; user-select:none;
+  }
+  .chip .ic{font-size:18px;}
+  .chip.selected{ border-color:var(--bleu); background:#EAF0F6; color:var(--bleu-fonce);}
+
+  /* PRIORITE */
+  .priority-row{display:flex; gap:8px;}
+  .prio-btn{ flex:1; padding:12px; border-radius:var(--radius); border:2px solid var(--gris-clair); background:var(--blanc); font-weight:700; font-size:13.5px; cursor:pointer;}
+  .prio-btn[data-p="urgent"].selected{ border-color:var(--orange); background:#FDEEE7; color:var(--orange-dark);}
+  .prio-btn[data-p="normal"].selected{ border-color:var(--vert); background:#E9F5EF; color:var(--vert);}
+
+  /* PHOTO */
+  .photo-zone{ border:2px dashed var(--gris-clair); border-radius:var(--radius); background:var(--blanc); padding:16px; text-align:center; position:relative; overflow:hidden;}
+  .photo-zone.has-photo{ padding:0; border-style:solid;}
+  .photo-zone img{ width:100%; display:block; max-height:280px; object-fit:cover;}
+  .photo-cta{ display:flex; flex-direction:column; align-items:center; gap:6px; padding:14px 0; cursor:pointer;}
+  .photo-cta .ic{ font-size:30px;}
+  .photo-cta span{ font-weight:700; font-size:14px; color:var(--bleu-fonce);}
+  .photo-cta small{ color:var(--gris); font-size:12px;}
+  .photo-remove{ position:absolute; top:8px; right:8px; background:rgba(0,0,0,.55); color:#fff; border:none; width:30px; height:30px; border-radius:50%; font-size:16px; cursor:pointer;}
+  input[type=file]{ display:none;}
+
+  /* GEOLOC */
+  .geo-box{ background:var(--blanc); border-radius:var(--radius); border:2px solid var(--gris-clair); padding:14px; display:flex; align-items:center; gap:12px;}
+  .geo-box.located{ border-color:var(--vert); background:#EEF7F2;}
+  .geo-ic{ font-size:22px; flex-shrink:0;}
+  .geo-text{ flex:1; font-size:13px; line-height:1.4;}
+  .geo-text .coords{ font-family:var(--font-mono); font-size:12px; color:var(--gris); margin-top:2px;}
+  .geo-btn{ background:var(--bleu); color:#fff; border:none; padding:9px 14px; border-radius:8px; font-weight:700; font-size:12.5px; cursor:pointer; white-space:nowrap;}
+  .geo-btn:disabled{ opacity:.6;}
+
+  textarea{
+    width:100%; border:2px solid var(--gris-clair); border-radius:var(--radius); padding:12px; font-size:14px;
+    font-family:var(--font-body); resize:vertical; min-height:70px; background:var(--blanc);
+  }
+  textarea:focus, input:focus{ outline:2px solid var(--bleu); outline-offset:1px;}
+
+  /* SUBMIT BAR */
+  .submit-bar{ position:fixed; bottom:0; left:0; right:0; background:var(--blanc); border-top:1px solid var(--gris-clair); padding:12px 18px calc(12px + env(safe-area-inset-bottom)); z-index:30;}
+  .submit-bar-inner{max-width:520px; margin:0 auto;}
+  .btn-submit{
+    width:100%; background:var(--orange); color:#fff; border:none; padding:15px; border-radius:var(--radius);
+    font-weight:800; font-size:15px; cursor:pointer; font-family:var(--font-display); letter-spacing:.3px; text-transform:uppercase;
+  }
+  .btn-submit:disabled{ background:var(--gris-clair); color:#999; cursor:not-allowed;}
+
+  /* TICKET / SUIVI LIST */
+  .filters{ display:flex; gap:6px; overflow-x:auto; padding-bottom:4px; margin-bottom:14px;}
+  .filter-chip{ flex-shrink:0; padding:7px 13px; border-radius:20px; border:1.5px solid var(--gris-clair); background:var(--blanc); font-size:12.5px; font-weight:700; cursor:pointer; color:var(--gris);}
+  .filter-chip.active{ background:var(--bleu); border-color:var(--bleu); color:#fff;}
+
+  .ticket{ background:var(--blanc); border-radius:var(--radius); margin-bottom:12px; overflow:hidden; border:1px solid var(--gris-clair); position:relative;}
+  .ticket-top{ display:flex; gap:12px; padding:12px;}
+  .ticket-thumb{ width:64px; height:64px; border-radius:8px; object-fit:cover; flex-shrink:0; background:var(--gris-clair);}
+  .ticket-info{ flex:1; min-width:0;}
+  .ticket-cat{ font-size:11.5px; font-weight:800; text-transform:uppercase; letter-spacing:.4px; color:var(--gris);}
+  .ticket-desc{ font-size:13.5px; margin:3px 0; line-height:1.35; color:var(--texte);}
+  .ticket-meta{ font-size:11px; color:var(--gris); font-family:var(--font-mono);}
+  .ticket-urgent-strip{ position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--orange);}
+  .ticket-bottom{ display:flex; align-items:center; justify-content:space-between; padding:8px 12px; border-top:1px dashed var(--gris-clair); background:#FBFAF7;}
+  .status-pill{ font-size:11px; font-weight:800; padding:5px 10px; border-radius:20px; cursor:pointer; border:none; text-transform:uppercase; letter-spacing:.3px;}
+  .status-nouveau{ background:#FDEEE7; color:var(--orange-dark);}
+  .status-pris{ background:#EAF0F6; color:var(--bleu-fonce);}
+  .status-cours{ background:#FFF4CC; color:#8A6D00;}
+  .status-resolu{ background:#E9F5EF; color:var(--vert);}
+  .map-link{ font-size:11.5px; color:var(--bleu); font-weight:700; text-decoration:none;}
+
+  .empty-state{ text-align:center; padding:50px 20px; color:var(--gris);}
+  .empty-state .ic{ font-size:38px; margin-bottom:10px;}
+  .empty-state p{ font-size:13.5px; margin:0;}
+
+  /* ADMIN LOGIN */
+  .admin-login{ padding:50px 10px; text-align:center;}
+  .admin-login .ic{ font-size:36px; margin-bottom:14px;}
+  .admin-login h2{ font-family:var(--font-display); font-size:17px; text-transform:uppercase; letter-spacing:.5px; margin:0 0 6px; color:var(--bleu-fonce);}
+  .admin-login p{ font-size:13px; color:var(--gris); margin:0 0 22px;}
+  .admin-login input{ width:100%; border:2px solid var(--gris-clair); border-radius:var(--radius); padding:13px 14px; text-align:center; letter-spacing:2px; margin-bottom:10px; background:var(--blanc);}
+  .admin-login input:focus{ border-color:var(--bleu);}
+  .admin-login .btn-login{ width:100%; background:var(--bleu); color:#fff; border:none; padding:13px; border-radius:var(--radius); font-weight:800; font-size:14px; cursor:pointer; font-family:var(--font-display); text-transform:uppercase; letter-spacing:.3px;}
+  .admin-error{ color:var(--orange-dark); font-size:12.5px; font-weight:700; margin-top:8px; min-height:16px;}
+  .admin-topbar{ display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;}
+  .btn-logout{ background:none; border:1.5px solid var(--gris-clair); color:var(--gris); padding:6px 12px; border-radius:20px; font-size:12px; font-weight:700; cursor:pointer;}
+
+  /* MES SIGNALEMENTS (vue agent) */
+  .my-ticket{ display:flex; align-items:center; justify-content:space-between; gap:10px; background:var(--blanc); border:1px solid var(--gris-clair); border-radius:var(--radius); padding:10px 12px; margin-bottom:8px;}
+  .my-ticket-cat{ font-size:13px; font-weight:600; color:var(--texte);}
+
+  .toast{
+    position:fixed; bottom:100px; left:50%; transform:translateX(-50%) translateY(20px); opacity:0;
+    background:var(--vert); color:#fff; padding:12px 22px; border-radius:30px; font-weight:700; font-size:13.5px;
+    transition:.25s; z-index:50; box-shadow:0 6px 18px rgba(0,0,0,.2); pointer-events:none;
+  }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0);}
+
+  @media (prefers-reduced-motion: reduce){ *{transition:none !important;} }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="header-top">
+      <div class="brand">Signalement Terrain<small>Services Techniques</small></div>
+      <button class="notif-btn" id="notif-btn" onclick="toggleNotifications()" title="Activer les notifications">🔕</button>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" id="tab-report" onclick="switchTab('report')">Signaler</button>
+      <button class="tab-btn" id="tab-suivi" onclick="switchTab('suivi')">Admin</button>
+    </div>
+  </header>
+
+  <div class="local-banner" id="local-banner" style="display:none;">
+    ⚠️ Mode local : les signalements restent sur cet appareil et ne sont pas partagés avec les services techniques.
+  </div>
+
+  <main>
+    <!-- VUE SIGNALEMENT -->
+    <div id="view-report">
+      <div class="section-label">1 — Type de problème</div>
+      <div class="chip-grid" id="chip-grid"></div>
+
+      <div class="section-label">2 — Priorité</div>
+      <div class="priority-row">
+        <button class="prio-btn" data-p="normal" onclick="setPriority('normal')">🟢 Normal</button>
+        <button class="prio-btn" data-p="urgent" onclick="setPriority('urgent')">🟠 Urgent</button>
+      </div>
+
+      <div class="section-label">3 — Photo</div>
+      <div class="photo-zone" id="photo-zone">
+        <label class="photo-cta" for="photo-input" id="photo-cta">
+          <span class="ic">📷</span>
+          <span>Prendre une photo</span>
+          <small>Appuyez pour ouvrir l'appareil photo</small>
+        </label>
+        <input type="file" id="photo-input" accept="image/*" capture="environment">
+      </div>
+
+      <div class="section-label">4 — Localisation</div>
+      <div class="geo-box" id="geo-box">
+        <div class="geo-ic">📍</div>
+        <div class="geo-text" id="geo-text">Position non capturée</div>
+        <button class="geo-btn" id="geo-btn" onclick="captureLocation()">Me localiser</button>
+      </div>
+
+      <div class="section-label">5 — Précisions (optionnel)</div>
+      <textarea id="desc-input" placeholder="Ex : nid de poule devant le n°14, gênant pour les piétons..."></textarea>
+
+      <div class="section-label" id="my-reports-label" style="display:none;">Mes signalements récents</div>
+      <div id="my-reports-list"></div>
+    </div>
+
+    <!-- VUE SUIVI / ADMIN -->
+    <div id="view-suivi" style="display:none;">
+      <div class="admin-login" id="admin-login">
+        <div class="ic">🔒</div>
+        <h2>Accès administrateur</h2>
+        <p>Réservé aux services techniques</p>
+        <input type="password" id="admin-password" placeholder="Mot de passe" onkeydown="if(event.key==='Enter') checkPassword()">
+        <button class="btn-login" onclick="checkPassword()">Se connecter</button>
+        <div class="admin-error" id="admin-error"></div>
+      </div>
+      <div id="admin-panel" style="display:none;">
+        <div class="admin-topbar">
+          <div class="section-label" style="margin:0;">Suivi <span id="count-open" style="color:var(--orange-dark);"></span></div>
+          <button class="btn-logout" onclick="logoutAdmin()">Déconnexion</button>
+        </div>
+        <div class="filters" id="filters"></div>
+        <div id="ticket-list"></div>
+      </div>
+    </div>
+  </main>
+
+  <div class="submit-bar" id="submit-bar">
+    <div class="submit-bar-inner">
+      <button class="btn-submit" id="btn-submit" onclick="submitReport()" disabled>Envoyer le signalement</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const CATEGORIES = [
+  {id:'voirie', label:'Voirie', ic:'🛣️'},
+  {id:'eclairage', label:'Éclairage public', ic:'💡'},
+  {id:'proprete', label:'Propreté / Déchets', ic:'🗑️'},
+  {id:'espaces_verts', label:'Espaces verts', ic:'🌳'},
+  {id:'mobilier', label:'Mobilier urbain', ic:'🪑'},
+  {id:'batiment', label:'Bâtiment communal', ic:'🏛️'},
+  {id:'securite', label:'Sécurité', ic:'⚠️'},
+  {id:'autre', label:'Autre', ic:'📌'},
+];
+
+const STATUS_FLOW = ['nouveau','pris','cours','resolu'];
+const STATUS_LABEL = {nouveau:'Nouveau', pris:'Pris en compte', cours:'En cours', resolu:'Résolu'};
+const STATUS_CLASS = {nouveau:'status-nouveau', pris:'status-pris', cours:'status-cours', resolu:'status-resolu'};
+
+let state = { category:null, priority:null, photoData:null, coords:null };
+let currentFilter = 'actifs';
+let reports = [];
+let myReports = [];
+let notificationsEnabled = false;
+let pollTimer = null;
+
+// ---------- Couche de stockage avec repli automatique ----------
+// window.storage n'existe que dans l'environnement Claude (artifact).
+// Hors de Claude (GitHub Pages, serveur perso, etc.), on bascule sur localStorage :
+// ça permet à l'appli de fonctionner, mais SANS partage entre appareils/utilisateurs
+// (chaque téléphone/ordinateur a ses propres données, non synchronisées).
+const hasCloudStorage = (typeof window !== 'undefined') && !!window.storage
+  && typeof window.storage.get === 'function' && typeof window.storage.set === 'function';
+
+async function storageGet(key, shared){
+  if(hasCloudStorage){
+    try{ return await window.storage.get(key, shared); }
+    catch(e){ return null; }
+  }
+  try{
+    const raw = localStorage.getItem(key);
+    return raw !== null ? { key: key, value: raw, shared: !!shared } : null;
+  }catch(e){ return null; }
+}
+
+async function storageSet(key, value, shared){
+  if(hasCloudStorage){
+    return await window.storage.set(key, value, shared);
+  }
+  try{
+    localStorage.setItem(key, value);
+    return { key: key, value: value, shared: !!shared };
+  }catch(e){ return null; }
+}
+
+// ---------- Admin auth (protection simple, côté client) ----------
+const ADMIN_PASSWORD = 'RisOrangis2026'; // ⚠️ à modifier avant diffusion, voir note en fin de fichier
+let isAdminAuth = false;
+
+function checkPassword(){
+  const input = document.getElementById('admin-password');
+  const err = document.getElementById('admin-error');
+  if(input.value === ADMIN_PASSWORD){
+    isAdminAuth = true;
+    err.textContent = '';
+    input.value = '';
+    document.getElementById('admin-login').style.display = 'none';
+    document.getElementById('admin-panel').style.display = 'block';
+    loadReports();
+  }else{
+    err.textContent = 'Mot de passe incorrect.';
+    input.value = '';
+    input.focus();
+  }
+}
+
+function logoutAdmin(){
+  isAdminAuth = false;
+  document.getElementById('admin-panel').style.display = 'none';
+  document.getElementById('admin-login').style.display = 'block';
+}
+
+// ---------- Build category chips ----------
+const grid = document.getElementById('chip-grid');
+CATEGORIES.forEach(c=>{
+  const el = document.createElement('div');
+  el.className = 'chip';
+  el.id = 'chip-'+c.id;
+  el.innerHTML = `<span class="ic">${c.ic}</span><span>${c.label}</span>`;
+  el.onclick = ()=> selectCategory(c.id);
+  grid.appendChild(el);
+});
+
+function selectCategory(id){
+  state.category = id;
+  document.querySelectorAll('.chip').forEach(c=>c.classList.remove('selected'));
+  document.getElementById('chip-'+id).classList.add('selected');
+  updateSubmitState();
+}
+
+function setPriority(p){
+  state.priority = p;
+  document.querySelectorAll('.prio-btn').forEach(b=>b.classList.remove('selected'));
+  document.querySelector(`.prio-btn[data-p="${p}"]`).classList.add('selected');
+  updateSubmitState();
+}
+
+// ---------- Photo capture with compression ----------
+document.getElementById('photo-input').addEventListener('change', function(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev){
+    const img = new Image();
+    img.onload = function(){
+      const maxDim = 1000;
+      let w = img.width, h = img.height;
+      if(w > h && w > maxDim){ h = h*(maxDim/w); w = maxDim; }
+      else if(h > maxDim){ w = w*(maxDim/h); h = maxDim; }
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      state.photoData = canvas.toDataURL('image/jpeg', 0.6);
+      renderPhotoPreview();
+      updateSubmitState();
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+});
+
+function renderPhotoPreview(){
+  const zone = document.getElementById('photo-zone');
+  if(state.photoData){
+    zone.classList.add('has-photo');
+    zone.innerHTML = `<img src="${state.photoData}" alt="Photo du signalement">
+      <button class="photo-remove" onclick="removePhoto(event)">✕</button>`;
+  }
+}
+function removePhoto(e){
+  e.stopPropagation();
+  state.photoData = null;
+  document.getElementById('photo-input').value = '';
+  const zone = document.getElementById('photo-zone');
+  zone.classList.remove('has-photo');
+  zone.innerHTML = `<label class="photo-cta" for="photo-input" id="photo-cta">
+      <span class="ic">📷</span><span>Prendre une photo</span><small>Appuyez pour ouvrir l'appareil photo</small>
+    </label><input type="file" id="photo-input" accept="image/*" capture="environment">`;
+  document.getElementById('photo-input').addEventListener('change', arguments.callee.caller);
+  updateSubmitState();
+}
+
+// ---------- Geolocation ----------
+function captureLocation(){
+  const btn = document.getElementById('geo-btn');
+  const box = document.getElementById('geo-box');
+  const text = document.getElementById('geo-text');
+  if(!navigator.geolocation){
+    text.textContent = "Géolocalisation non disponible sur cet appareil.";
+    return;
+  }
+  btn.disabled = true;
+  btn.textContent = 'Recherche...';
+  navigator.geolocation.getCurrentPosition(function(pos){
+    state.coords = { lat: pos.coords.latitude, lng: pos.coords.longitude, acc: Math.round(pos.coords.accuracy) };
+    box.classList.add('located');
+    text.innerHTML = `Position capturée ✓<div class="coords">${state.coords.lat.toFixed(5)}, ${state.coords.lng.toFixed(5)} (±${state.coords.acc}m)</div>`;
+    btn.disabled = false;
+    btn.textContent = 'Actualiser';
+    updateSubmitState();
+  }, function(err){
+    text.textContent = "Impossible d'obtenir la position. Vérifiez l'autorisation de localisation.";
+    btn.disabled = false;
+    btn.textContent = 'Réessayer';
+  }, { enableHighAccuracy:true, timeout:12000 });
+}
+
+function updateSubmitState(){
+  const ok = state.category && state.priority && state.coords;
+  document.getElementById('btn-submit').disabled = !ok;
+}
+
+// ---------- Storage ----------
+async function loadReports(){
+  try{
+    const res = await storageGet('reports-data', true);
+    reports = res && res.value ? JSON.parse(res.value) : [];
+  }catch(e){
+    reports = [];
+  }
+  renderTickets();
+  updateOpenCount();
+}
+
+async function saveReports(){
+  await storageSet('reports-data', JSON.stringify(reports), true);
+}
+
+async function submitReport(){
+  const btn = document.getElementById('btn-submit');
+  btn.disabled = true;
+  btn.textContent = 'Envoi...';
+  const report = {
+    id: 'sig_' + Date.now() + '_' + Math.random().toString(36).slice(2,7),
+    category: state.category,
+    priority: state.priority,
+    photo: state.photoData,
+    coords: state.coords,
+    desc: document.getElementById('desc-input').value.trim(),
+    status: 'nouveau',
+    createdAt: new Date().toISOString()
+  };
+  try{
+    const res = await storageGet('reports-data', true).catch(()=>null);
+    reports = res && res.value ? JSON.parse(res.value) : reports;
+  }catch(e){}
+  reports.unshift(report);
+  try{
+    await saveReports();
+    showToast('Signalement envoyé ✓');
+    myReports.unshift({ id: report.id, category: report.category, desc: report.desc, status: 'nouveau' });
+    await saveMyReports();
+    renderMyReports();
+    if(notificationsEnabled) startPolling();
+    resetForm();
+    updateOpenCount();
+    renderTickets();
+  }catch(e){
+    showToast("Erreur d'envoi, réessayez");
+  }
+  btn.textContent = 'Envoyer le signalement';
+  updateSubmitState();
+}
+
+// ---------- Mes signalements (vue agent) ----------
+async function loadMyReports(){
+  try{
+    const res = await storageGet('my-reports', false);
+    myReports = res && res.value ? JSON.parse(res.value) : [];
+  }catch(e){
+    myReports = [];
+  }
+  renderMyReports();
+  if(myReports.some(r=>r.status!=='resolu') && notificationsEnabled) startPolling();
+}
+
+async function saveMyReports(){
+  try{ await storageSet('my-reports', JSON.stringify(myReports), false); }catch(e){}
+}
+
+function renderMyReports(){
+  const label = document.getElementById('my-reports-label');
+  const list = document.getElementById('my-reports-list');
+  if(!myReports.length){ label.style.display = 'none'; list.innerHTML = ''; return; }
+  label.style.display = 'block';
+  list.innerHTML = myReports.slice(0, 8).map(r=>{
+    const cat = catInfo(r.category);
+    return `<div class="my-ticket">
+      <span class="my-ticket-cat">${cat.ic} ${cat.label}${r.desc ? ' — ' + escapeHtml(r.desc.slice(0,40)) : ''}</span>
+      <span class="status-pill ${STATUS_CLASS[r.status]}" style="cursor:default;">${STATUS_LABEL[r.status]}</span>
+    </div>`;
+  }).join('');
+}
+
+// ---------- Notifications ----------
+function toggleNotifications(){
+  if(!('Notification' in window)){
+    showToast("Notifications non supportées sur ce navigateur");
+    return;
+  }
+  if(Notification.permission === 'granted'){
+    notificationsEnabled = !notificationsEnabled;
+    updateNotifBtn();
+    showToast(notificationsEnabled ? 'Notifications activées' : 'Notifications désactivées');
+    if(notificationsEnabled) startPolling(); else stopPolling();
+    return;
+  }
+  if(Notification.permission === 'denied'){
+    showToast("Autorisation bloquée — activez-la dans les réglages du navigateur");
+    return;
+  }
+  Notification.requestPermission().then(perm=>{
+    if(perm === 'granted'){
+      notificationsEnabled = true;
+      showToast('Notifications activées ✓');
+      startPolling();
+    }else{
+      showToast('Autorisation refusée');
+    }
+    updateNotifBtn();
+  });
+}
+
+function updateNotifBtn(){
+  const btn = document.getElementById('notif-btn');
+  if(!btn) return;
+  btn.classList.toggle('active', notificationsEnabled);
+  btn.textContent = notificationsEnabled ? '🔔' : '🔕';
+}
+
+function startPolling(){
+  if(pollTimer) return;
+  pollTimer = setInterval(pollMyReports, 25000);
+  pollMyReports();
+}
+function stopPolling(){
+  if(pollTimer){ clearInterval(pollTimer); pollTimer = null; }
+}
+
+async function pollMyReports(){
+  if(!myReports.length) return;
+  const active = myReports.filter(r=>r.status !== 'resolu');
+  if(!active.length){ stopPolling(); return; }
+  try{
+    const res = await storageGet('reports-data', true);
+    const shared = res && res.value ? JSON.parse(res.value) : [];
+    let changed = false;
+    myReports.forEach(r=>{
+      const match = shared.find(s=>s.id === r.id);
+      if(match && match.status !== r.status){
+        const justResolved = match.status === 'resolu' && r.status !== 'resolu';
+        r.status = match.status;
+        changed = true;
+        if(justResolved){
+          const cat = catInfo(r.category);
+          notifyUser('Mission réalisée ✓', `${cat.label}${r.desc ? ' — ' + r.desc : ''} a été traité par les services techniques.`);
+        }
+      }
+    });
+    if(changed){ renderMyReports(); await saveMyReports(); }
+  }catch(e){}
+}
+
+function notifyUser(title, body){
+  if('Notification' in window && Notification.permission === 'granted'){
+    try{ new Notification(title, { body: body }); }catch(e){}
+  }
+  showToast(title);
+}
+
+document.addEventListener('visibilitychange', ()=>{
+  if(!document.hidden && notificationsEnabled) pollMyReports();
+});
+
+function resetForm(){
+  state = { category:null, priority:null, photoData:null, coords:null };
+  document.querySelectorAll('.chip').forEach(c=>c.classList.remove('selected'));
+  document.querySelectorAll('.prio-btn').forEach(b=>b.classList.remove('selected'));
+  document.getElementById('desc-input').value = '';
+  const zone = document.getElementById('photo-zone');
+  zone.classList.remove('has-photo');
+  zone.innerHTML = `<label class="photo-cta" for="photo-input" id="photo-cta">
+      <span class="ic">📷</span><span>Prendre une photo</span><small>Appuyez pour ouvrir l'appareil photo</small>
+    </label><input type="file" id="photo-input" accept="image/*" capture="environment">`;
+  document.getElementById('photo-input').addEventListener('change', photoInputHandler);
+  document.getElementById('geo-box').classList.remove('located');
+  document.getElementById('geo-text').textContent = 'Position non capturée';
+  document.getElementById('geo-btn').textContent = 'Me localiser';
+}
+
+function photoInputHandler(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev){
+    const img = new Image();
+    img.onload = function(){
+      const maxDim = 1000;
+      let w = img.width, h = img.height;
+      if(w > h && w > maxDim){ h = h*(maxDim/w); w = maxDim; }
+      else if(h > maxDim){ w = w*(maxDim/h); h = maxDim; }
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      state.photoData = canvas.toDataURL('image/jpeg', 0.6);
+      renderPhotoPreview();
+      updateSubmitState();
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+document.getElementById('photo-input').addEventListener('change', photoInputHandler);
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=> t.classList.remove('show'), 2200);
+}
+
+// ---------- Suivi (dashboard) ----------
+const FILTERS = [
+  {id:'actifs', label:'Actifs'},
+  {id:'nouveau', label:'Nouveaux'},
+  {id:'pris', label:'Pris en compte'},
+  {id:'cours', label:'En cours'},
+  {id:'resolu', label:'Résolus'},
+  {id:'urgent', label:'Urgents'},
+  {id:'tous', label:'Tous'},
+];
+const filtersEl = document.getElementById('filters');
+FILTERS.forEach(f=>{
+  const b = document.createElement('button');
+  b.className = 'filter-chip' + (f.id===currentFilter ? ' active' : '');
+  b.textContent = f.label;
+  b.onclick = ()=>{ currentFilter = f.id; document.querySelectorAll('.filter-chip').forEach(x=>x.classList.remove('active')); b.classList.add('active'); renderTickets(); };
+  filtersEl.appendChild(b);
+});
+
+function updateOpenCount(){
+  const open = reports.filter(r=>r.status!=='resolu').length;
+  const el = document.getElementById('count-open');
+  if(el) el.textContent = '· ' + open + ' actif' + (open>1?'s':'');
+}
+
+function catInfo(id){ return CATEGORIES.find(c=>c.id===id) || {label:id, ic:'📌'}; }
+
+function renderTickets(){
+  const list = document.getElementById('ticket-list');
+  let filtered = reports;
+  if(currentFilter === 'actifs') filtered = reports.filter(r=>r.status!=='resolu');
+  else if(currentFilter === 'urgent') filtered = reports.filter(r=>r.priority==='urgent' && r.status!=='resolu');
+  else if(currentFilter !== 'tous') filtered = reports.filter(r=>r.status===currentFilter);
+
+  if(filtered.length === 0){
+    list.innerHTML = `<div class="empty-state"><div class="ic">🗂️</div><p>Aucun signalement dans cette catégorie.</p></div>`;
+    return;
+  }
+
+  list.innerHTML = filtered.map(r=>{
+    const cat = catInfo(r.category);
+    const date = new Date(r.createdAt);
+    const dateStr = date.toLocaleDateString('fr-FR', {day:'2-digit', month:'2-digit'}) + ' à ' + date.toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'});
+    const mapUrl = r.coords ? `https://www.openstreetmap.org/?mlat=${r.coords.lat}&mlon=${r.coords.lng}#map=18/${r.coords.lat}/${r.coords.lng}` : '#';
+    return `
+    <div class="ticket">
+      ${r.priority==='urgent' ? '<div class="ticket-urgent-strip"></div>' : ''}
+      <div class="ticket-top">
+        ${r.photo ? `<img class="ticket-thumb" src="${r.photo}">` : `<div class="ticket-thumb" style="display:flex;align-items:center;justify-content:center;font-size:24px;">${cat.ic}</div>`}
+        <div class="ticket-info">
+          <div class="ticket-cat">${cat.ic} ${cat.label} ${r.priority==='urgent' ? ' · 🟠 Urgent' : ''}</div>
+          <div class="ticket-desc">${r.desc ? escapeHtml(r.desc) : '<em style="color:#999;">Pas de description</em>'}</div>
+          <div class="ticket-meta">${dateStr}</div>
+        </div>
+      </div>
+      <div class="ticket-bottom">
+        <button class="status-pill ${STATUS_CLASS[r.status]}" onclick="cycleStatus('${r.id}')">${STATUS_LABEL[r.status]} →</button>
+        ${r.coords ? `<a class="map-link" href="${mapUrl}" target="_blank" rel="noopener">📍 Voir sur la carte</a>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function escapeHtml(s){
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+async function cycleStatus(id){
+  const r = reports.find(x=>x.id===id);
+  if(!r) return;
+  const idx = STATUS_FLOW.indexOf(r.status);
+  r.status = STATUS_FLOW[(idx+1) % STATUS_FLOW.length];
+  renderTickets();
+  updateOpenCount();
+  try{ await saveReports(); }catch(e){}
+}
+
+// ---------- Tabs ----------
+function switchTab(tab){
+  document.getElementById('view-report').style.display = tab==='report' ? 'block' : 'none';
+  document.getElementById('view-suivi').style.display = tab==='suivi' ? 'block' : 'none';
+  document.getElementById('submit-bar').style.display = tab==='report' ? 'block' : 'none';
+  document.getElementById('tab-report').classList.toggle('active', tab==='report');
+  document.getElementById('tab-suivi').classList.toggle('active', tab==='suivi');
+  if(tab==='suivi'){
+    if(isAdminAuth){
+      document.getElementById('admin-login').style.display = 'none';
+      document.getElementById('admin-panel').style.display = 'block';
+      loadReports();
+    }else{
+      document.getElementById('admin-login').style.display = 'block';
+      document.getElementById('admin-panel').style.display = 'none';
+      setTimeout(()=> document.getElementById('admin-password').focus(), 50);
+    }
+  }
+}
+
+// init (pas de chargement des signalements admin tant que non connecté)
+if(!hasCloudStorage){
+  const banner = document.getElementById('local-banner');
+  if(banner) banner.style.display = 'block';
+}
+if('Notification' in window && Notification.permission === 'granted'){
+  notificationsEnabled = true;
+}
+updateNotifBtn();
+loadMyReports();
+</script>
+</body>
+</html>
